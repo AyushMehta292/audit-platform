@@ -6,7 +6,8 @@ This folder is the **source of truth** for product and implementation context. A
 
 | Document | Purpose |
 |----------|---------|
-| [../ai.md](../ai.md) | Root contract — read first |
+| [../README.md](../README.md) | Project overview & quick start |
+| [../ai.md](../ai.md) | Root contract — read first for code changes |
 | [REQUIREMENTS.md](./REQUIREMENTS.md) | Full product requirements |
 | [CONVENTIONS.md](./CONVENTIONS.md) | Code style, testing, git |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Services, data flow, events |
