@@ -1,0 +1,18 @@
+{
+  "dashboard": {
+    "title": "Audit Dashboard",
+    "subtitle": "Manage forms, assignments, and approvals",
+    "nav": "Dashboard",
+    "forms": "Forms",
+    "assignments": "Assignments",
+    "approvals": "Approvals"
+  },
+  "auth": {
+    "login": "Login",
+    "mobile": "Mobile number",
+    "password": "Password"
+  },
+  "common": {
+    "back": "Back"
+  }
+}

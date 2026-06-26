@@ -1,0 +1,16 @@
+{
+  "app": {
+    "title": "Audit App",
+    "subtitle": "Fill assigned forms offline"
+  },
+  "assignments": {
+    "title": "My Assignments",
+    "offlineNote": "Assignments are cached locally for offline use",
+    "expires": "Expires"
+  },
+  "selfie": {
+    "title": "Verification Selfie",
+    "frontCameraOnly": "Front camera only. Gallery and back camera are not allowed.",
+    "capture": "Capture Selfie"
+  }
+}

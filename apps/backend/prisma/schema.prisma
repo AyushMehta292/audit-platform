@@ -1,0 +1,247 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  user
+  admin
+  superadmin
+}
+
+enum SubmissionStatus {
+  draft
+  submitted
+  admin_approved
+  super_approved
+  rejected
+  reopened
+}
+
+enum ApprovalLevel {
+  admin
+  superadmin
+}
+
+enum ApprovalAction {
+  approve
+  reject
+  reopen
+}
+
+enum MediaKind {
+  selfie
+  form_photo
+  export_pdf
+  export_xlsx
+}
+
+enum ExportFormat {
+  pdf
+  xlsx
+}
+
+enum ExportScope {
+  form
+  user
+  admin
+}
+
+enum ExportJobStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+enum OtpPurpose {
+  login
+  forgot_password
+  verify_mobile
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  mobile       String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  locale       String   @default("en")
+  ownerAdminId String?  @map("owner_admin_id") @db.Uuid
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  ownerAdmin       User?  @relation("UserOwnership", fields: [ownerAdminId], references: [id])
+  ownedUsers       User[] @relation("UserOwnership")
+  createdForms     Form[] @relation("FormCreator")
+  assignmentsGiven Assignment[] @relation("AssignmentAdmin")
+  assignments      Assignment[] @relation("AssignmentUser")
+  submissions      Submission[]
+  approvalEvents   ApprovalEvent[] @relation("ApprovalActor")
+  exportJobs       ExportJob[]
+  refreshTokens    RefreshToken[]
+  otpSessions      OtpSession[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model OtpSession {
+  id        String     @id @default(uuid()) @db.Uuid
+  mobile    String
+  otpHash   String     @map("otp_hash")
+  purpose   OtpPurpose
+  expiresAt DateTime   @map("expires_at")
+  usedAt    DateTime?  @map("used_at")
+  userId    String?    @map("user_id") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([mobile, purpose])
+  @@map("otp_sessions")
+}
+
+model Form {
+  id               String   @id @default(uuid()) @db.Uuid
+  currentVersionId String?  @map("current_version_id") @db.Uuid
+  createdById      String   @map("created_by_id") @db.Uuid
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  createdBy User          @relation("FormCreator", fields: [createdById], references: [id])
+  versions  FormVersion[]
+
+  @@map("forms")
+}
+
+model FormVersion {
+  id                   String   @id @default(uuid()) @db.Uuid
+  formId               String   @map("form_id") @db.Uuid
+  version              Int
+  title                Json
+  description          Json?
+  defaultInstanceLimit Int      @default(1) @map("default_instance_limit")
+  schema               Json
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  form        Form         @relation(fields: [formId], references: [id], onDelete: Cascade)
+  assignments Assignment[]
+
+  @@unique([formId, version])
+  @@map("form_versions")
+}
+
+model Assignment {
+  id                 String   @id @default(uuid()) @db.Uuid
+  formVersionId      String   @map("form_version_id") @db.Uuid
+  assigneeUserId     String   @map("assignee_user_id") @db.Uuid
+  assignedByAdminId  String   @map("assigned_by_admin_id") @db.Uuid
+  expiryDate         DateTime @map("expiry_date")
+  instanceLimit      Int      @map("instance_limit")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  formVersion FormVersion  @relation(fields: [formVersionId], references: [id])
+  assignee    User         @relation("AssignmentUser", fields: [assigneeUserId], references: [id])
+  assignedBy  User         @relation("AssignmentAdmin", fields: [assignedByAdminId], references: [id])
+  submissions Submission[]
+
+  @@map("assignments")
+}
+
+model Submission {
+  id              String           @id @default(uuid()) @db.Uuid
+  assignmentId    String           @map("assignment_id") @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  instanceIndex   Int              @map("instance_index")
+  answers         Json
+  status          SubmissionStatus @default(draft)
+  clientUuid      String           @unique @map("client_uuid")
+  selfieImageId   String?          @map("selfie_image_id") @db.Uuid
+  gpsLat          Float?           @map("gps_lat")
+  gpsLng          Float?           @map("gps_lng")
+  userRemark      String?          @map("user_remark")
+  deviceCreatedAt DateTime         @map("device_created_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  assignment     Assignment      @relation(fields: [assignmentId], references: [id])
+  user           User            @relation(fields: [userId], references: [id])
+  selfieImage    MediaAsset?     @relation(fields: [selfieImageId], references: [id])
+  approvalEvents ApprovalEvent[]
+
+  @@unique([assignmentId, instanceIndex])
+  @@map("submissions")
+}
+
+model ApprovalEvent {
+  id           String         @id @default(uuid()) @db.Uuid
+  submissionId String         @map("submission_id") @db.Uuid
+  actorId      String         @map("actor_id") @db.Uuid
+  action       ApprovalAction
+  level        ApprovalLevel
+  remark       String?
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actor      User       @relation("ApprovalActor", fields: [actorId], references: [id])
+
+  @@map("approval_events")
+}
+
+model MediaAsset {
+  id                 String    @id @default(uuid()) @db.Uuid
+  cloudinaryPublicId String    @map("cloudinary_public_id")
+  kind               MediaKind
+  checksum           String?
+  clientUuid         String?   @unique @map("client_uuid")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  submissions Submission[]
+
+  @@map("media_assets")
+}
+
+model SyncOutboxReceipt {
+  id         String   @id @default(uuid()) @db.Uuid
+  clientUuid String   @unique @map("client_uuid")
+  serverId   String   @map("server_id")
+  eventType  String   @map("event_type")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("sync_outbox_receipts")
+}
+
+model ExportJob {
+  id          String          @id @default(uuid()) @db.Uuid
+  requestedBy String          @map("requested_by") @db.Uuid
+  format      ExportFormat
+  scope       ExportScope
+  targetId    String          @map("target_id") @db.Uuid
+  status      ExportJobStatus @default(pending)
+  downloadUrl String?         @map("download_url")
+  error       String?
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  requester User @relation(fields: [requestedBy], references: [id])
+
+  @@map("export_jobs")
+}

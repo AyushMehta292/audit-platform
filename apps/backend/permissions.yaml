@@ -1,0 +1,233 @@
+version: 1
+
+# Central authorization policy (YAML) — action/permission based (NOT route based).
+# Mirrors edge-server pattern. Each route declares required permissions via @RequirePermission().
+
+principal_types:
+  user:
+    roles: [user, admin, superadmin]
+
+defaults:
+  auth: jwt
+
+permissions:
+  # --- Users ---
+  user:read:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  user:create:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  user:update:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  user:deactivate:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  # --- Forms ---
+  form:read:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  form:create:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  form:update:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  form:delete:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  # --- Assignments ---
+  assignment:read:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  assignment:create:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  assignment:update:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  # --- Submissions ---
+  submission:read:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  submission:create:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+
+  submission:update:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+
+  submission:submit:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+
+  # --- Approvals ---
+  approval:admin:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  approval:superadmin:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  approval:reopen:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  # --- Exports ---
+  export:create:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  export:read:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: admin
+        scope: owned
+      - principal_type: user
+        role: superadmin
+        scope: system
+
+  # --- Sync ---
+  sync:push:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
+
+  sync:pull:
+    auth: jwt
+    roles:
+      - principal_type: user
+        role: user
+        scope: self
